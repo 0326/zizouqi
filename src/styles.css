@@ -1,0 +1,948 @@
+/* ═══════════════════════════════════════════════════════════
+   兰台弈 · 史记自走棋 —— 视觉体系「砚墨描金」
+   深墨底 / 宣纸纹理 / 描金线 / 朱砂点缀 / 费用宝石分级
+   ═══════════════════════════════════════════════════════════ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+	--bg: #0e0c09;
+	--bg-deep: #090705;
+	--panel: #1a1510;
+	--panel-2: #221b13;
+	--cell: #1e1811;
+	--cell-hover: #2b2217;
+	--line: #372e22;
+	--line-gold: rgba(216, 179, 101, 0.28);
+	--gold: #d8b365;
+	--gold-hi: #f2dda6;
+	--gold-dim: #8a744c;
+	--ink: #ece1cb;
+	--ink-dim: #a3937a;
+	--ink-faint: #6d5f4b;
+	--red: #b4433a;
+	--red-deep: #7b2a22;
+	--green: #5a8f6b;
+	--blue: #7fb3d5;
+	--cost1: #8a9499;
+	--cost2: #58a06f;
+	--cost3: #4a90c9;
+	--cost4: #a45cc9;
+	--cost5: #e0b34a;
+	--shadow-lift: 0 10px 26px rgba(0, 0, 0, 0.55);
+	--noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+html, body, #root { height: 100%; }
+body {
+	background:
+		radial-gradient(1100px 520px at 50% -12%, #241c11 0%, transparent 62%),
+		radial-gradient(900px 480px at 105% 108%, #1b130c 0%, transparent 58%),
+		var(--bg);
+	color: var(--ink);
+	font-family: "Songti SC", "STSong", "SimSun", serif;
+	overflow: hidden;
+	user-select: none;
+}
+body::after {
+	content: ""; position: fixed; inset: 0; pointer-events: none;
+	background-image: var(--noise); opacity: 0.6; z-index: 999;
+	mix-blend-mode: overlay;
+}
+
+.disp { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif; }
+
+/* ── 按钮体系 ── */
+button {
+	font-family: inherit;
+	background: linear-gradient(180deg, #241d14, #1a1510);
+	color: var(--ink);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 6px 14px;
+	cursor: pointer;
+	font-size: 13px;
+	letter-spacing: 1px;
+	transition: all 0.16s ease;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+button:hover:not(:disabled) {
+	border-color: var(--line-gold);
+	color: var(--gold-hi);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 14px rgba(216, 179, 101, 0.14);
+}
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: 0.35; cursor: not-allowed; }
+button.primary {
+	background: linear-gradient(180deg, #8c3327, #5f1f16);
+	border: 1px solid #b0562f;
+	color: #ffe9c9;
+	font-weight: bold;
+	letter-spacing: 4px;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+	box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.22), 0 4px 14px rgba(123, 42, 34, 0.5);
+}
+button.primary:hover {
+	border-color: var(--gold);
+	box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.3), 0 0 22px rgba(216, 179, 101, 0.3);
+}
+
+/* ═══════════ 开始界面 ═══════════ */
+.start-screen {
+	height: 100%;
+	display: flex; flex-direction: column;
+	align-items: center; justify-content: center;
+	gap: 26px;
+	position: relative;
+	overflow: hidden;
+	background:
+		radial-gradient(900px 460px at 50% 24%, rgba(216, 179, 101, 0.08) 0%, transparent 60%),
+		radial-gradient(1400px 800px at 50% 120%, #1c140c 0%, transparent 70%);
+}
+.start-glyph {
+	position: absolute;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	color: rgba(216, 179, 101, 0.07);
+	animation: glyphDrift 26s linear infinite;
+	pointer-events: none;
+}
+@keyframes glyphDrift {
+	0% { transform: translateY(14vh) rotate(-4deg); opacity: 0; }
+	12% { opacity: 1; }
+	85% { opacity: 1; }
+	100% { transform: translateY(-116vh) rotate(5deg); opacity: 0; }
+}
+.start-seal {
+	position: absolute; width: 460px; height: 460px; border-radius: 50%;
+	border: 1px solid rgba(216, 179, 101, 0.1);
+	box-shadow: inset 0 0 90px rgba(216, 179, 101, 0.05);
+	animation: sealSpin 90s linear infinite;
+}
+.start-seal::before {
+	content: ""; position: absolute; inset: 26px; border-radius: 50%;
+	border: 1px dashed rgba(216, 179, 101, 0.12);
+}
+@keyframes sealSpin { to { transform: rotate(360deg); } }
+.start-title {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 84px; font-weight: bold;
+	letter-spacing: 26px; text-indent: 26px;
+	background: linear-gradient(178deg, #f7e7bd 12%, #d8b365 46%, #96793f 82%);
+	-webkit-background-clip: text; background-clip: text; color: transparent;
+	filter: drop-shadow(0 4px 18px rgba(216, 179, 101, 0.35));
+	position: relative; z-index: 2;
+}
+.start-sub {
+	font-size: 15px; color: var(--ink-dim); letter-spacing: 9px; text-indent: 9px;
+	position: relative; z-index: 2;
+}
+.start-sub::before, .start-sub::after {
+	content: "❖"; color: var(--gold-dim); margin: 0 14px; font-size: 10px;
+}
+.start-desc {
+	max-width: 620px; text-align: center; line-height: 2.1;
+	color: var(--ink-dim); font-size: 13px; z-index: 2;
+	background: rgba(20, 16, 11, 0.6);
+	border: 1px solid var(--line);
+	border-radius: 10px; padding: 16px 30px;
+	backdrop-filter: blur(2px);
+}
+.start-screen .primary { font-size: 21px; padding: 13px 54px; border-radius: 8px; z-index: 2; }
+.start-stats { font-size: 12px; color: var(--ink-faint); letter-spacing: 2px; z-index: 2; }
+
+/* ═══════════ 主布局 ═══════════ */
+.game-root { height: 100%; display: flex; flex-direction: column; }
+
+/* ── 顶栏 HUD ── */
+.topbar {
+	display: flex; align-items: center; gap: 10px;
+	padding: 8px 14px;
+	background: linear-gradient(180deg, #201a12, #171208);
+	border-bottom: 1px solid var(--line);
+	box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+	font-size: 13px;
+	position: relative; z-index: 20;
+}
+.topbar::after {
+	content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+	background: linear-gradient(90deg, transparent, var(--line-gold) 30%, var(--line-gold) 70%, transparent);
+}
+.hud-round {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	color: var(--gold-hi); font-size: 17px; font-weight: bold; letter-spacing: 2px;
+	padding-right: 12px;
+	border-right: 1px solid var(--line);
+	text-shadow: 0 0 14px rgba(216, 179, 101, 0.35);
+}
+.hud-chip {
+	display: inline-flex; align-items: center; gap: 6px;
+	background: rgba(0, 0, 0, 0.32);
+	border: 1px solid var(--line);
+	border-radius: 20px;
+	padding: 3px 12px 3px 4px;
+	color: var(--ink-dim); font-size: 12px;
+	white-space: nowrap;
+}
+.hud-chip b { color: var(--ink); font-size: 14px; font-weight: bold; }
+.hud-ico {
+	width: 20px; height: 20px; border-radius: 50%;
+	display: inline-flex; align-items: center; justify-content: center;
+	font-size: 11px; font-weight: bold;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	color: #14100a;
+}
+.hud-ico.gold { background: radial-gradient(circle at 32% 28%, #ffe9ae, #d8b365 58%, #8a6a30); box-shadow: 0 0 8px rgba(216, 179, 101, 0.4); }
+.hud-ico.hp { background: radial-gradient(circle at 32% 28%, #e98177, #b4433a 58%, #6e211a); color: #ffe4de; box-shadow: 0 0 8px rgba(180, 67, 58, 0.4); }
+.hud-ico.lv { background: radial-gradient(circle at 32% 28%, #a8c8e8, #5b84a8 58%, #2e4a63); color: #eaf4ff; }
+.hud-ico.pop { background: radial-gradient(circle at 32% 28%, #b9dcc4, #5a8f6b 58%, #2c4f38); color: #eafff1; }
+.hud-gold-num { color: var(--gold-hi); font-weight: bold; font-size: 15px; }
+.hud-streak-win { color: #e8955c; font-size: 12px; letter-spacing: 1px; }
+.hud-streak-lose { color: #8fa3b0; font-size: 12px; letter-spacing: 1px; }
+.hud-opp {
+	color: #f0b9b1; cursor: pointer; font-size: 12px;
+	border-bottom: 1px dashed rgba(240, 185, 177, 0.5);
+	transition: color 0.15s;
+}
+.hud-opp:hover { color: #ffd9d2; }
+.hud-opp.pve { color: #a9dfbf; border-bottom-color: rgba(169, 223, 191, 0.5); cursor: default; }
+.topbar .spacer { flex: 1; }
+.topbar .toast { color: #ff8f7d; font-size: 12px; animation: toastIn 0.2s ease; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-4px); } }
+
+.main-area { flex: 1; display: flex; min-height: 0; }
+
+/* ── 侧栏面板 ── */
+.side-left, .side-right {
+	padding: 12px 10px;
+	background: linear-gradient(180deg, #191410, #14100b);
+	overflow-y: auto;
+	display: flex; flex-direction: column; gap: 9px;
+}
+.side-left { width: 196px; border-right: 1px solid var(--line); }
+.side-right { width: 240px; border-left: 1px solid var(--line); }
+
+.panel-title {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 13px; color: var(--gold); letter-spacing: 4px;
+	display: flex; align-items: center; gap: 8px;
+	margin-top: 2px;
+}
+.panel-title::before { content: "「"; color: var(--gold-dim); }
+.panel-title::after {
+	content: ""; flex: 1; height: 1px;
+	background: linear-gradient(90deg, var(--line-gold), transparent);
+}
+
+.center-area {
+	flex: 1; display: flex; flex-direction: column;
+	align-items: center; justify-content: center;
+	min-width: 0; padding: 10px; gap: 10px;
+	position: relative;
+	background:
+		radial-gradient(760px 420px at 50% 44%, rgba(216, 179, 101, 0.045) 0%, transparent 65%);
+}
+/* 小视口整体缩放，保证棋盘+备战席完整可见 */
+.center-scale {
+	display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+@media (max-height: 860px) { .center-scale { transform: scale(0.9); } }
+@media (max-height: 780px) { .center-scale { transform: scale(0.82); } }
+@media (max-height: 700px) { .center-scale { transform: scale(0.72); } }
+
+/* ── 玩家列表 ── */
+.player-row {
+	display: flex; align-items: center; gap: 8px;
+	padding: 7px 8px; border-radius: 7px; font-size: 12px;
+	background: linear-gradient(180deg, var(--panel-2), var(--panel));
+	border: 1px solid var(--line);
+	cursor: pointer;
+	transition: all 0.15s;
+	position: relative;
+}
+.player-row:hover:not(.dead) { border-color: var(--line-gold); transform: translateX(2px); }
+.player-row.me { border-color: var(--gold-dim); box-shadow: inset 0 0 0 1px rgba(216, 179, 101, 0.18), 0 0 10px rgba(216, 179, 101, 0.08); }
+.player-row.me::before {
+	content: "君"; position: absolute; right: -1px; top: -1px;
+	font-size: 9px; color: #14100a; background: var(--gold);
+	border-radius: 0 6px 0 6px; padding: 1px 5px;
+	font-family: "Kaiti SC", "STKaiti", serif;
+}
+.player-row.dead { opacity: 0.32; filter: grayscale(0.8); cursor: default; }
+.player-seal {
+	width: 30px; height: 30px; border-radius: 6px; flex-shrink: 0;
+	display: flex; align-items: center; justify-content: center;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 15px; font-weight: bold; color: #f5e7c8;
+	background: linear-gradient(150deg, #6e3b2a, #472317);
+	border: 1px solid #8a4d33;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.player-row.me .player-seal { background: linear-gradient(150deg, #8a6a30, #5a4118); border-color: var(--gold-dim); }
+.player-row .pname { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.player-row .php { color: var(--ink-dim); min-width: 26px; text-align: right; font-size: 11px; }
+.player-hpbar {
+	height: 5px; background: rgba(0, 0, 0, 0.55); border-radius: 3px; overflow: hidden; margin-top: 4px;
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.player-hpbar > div {
+	height: 100%;
+	background: linear-gradient(90deg, #7b2a22, #c85a4e 85%, #e8836f);
+	border-radius: 3px;
+	transition: width 0.4s ease;
+}
+
+/* ── 羁绊面板 ── */
+.trait-row {
+	display: flex; align-items: center; gap: 9px;
+	padding: 6px 8px; border-radius: 7px; font-size: 12px;
+	background: linear-gradient(180deg, var(--panel-2), var(--panel));
+	border: 1px solid var(--line);
+	cursor: default;
+	transition: all 0.15s;
+}
+.trait-row.active {
+	border-color: rgba(216, 179, 101, 0.4);
+	background: linear-gradient(180deg, #2c2314, #221a0e);
+	box-shadow: inset 0 0 16px rgba(216, 179, 101, 0.06);
+}
+.trait-row .tcount {
+	min-width: 34px; height: 22px; border-radius: 5px;
+	display: flex; align-items: center; justify-content: center;
+	background: rgba(0, 0, 0, 0.5); color: var(--ink-faint); font-size: 11px;
+	border: 1px solid var(--line);
+}
+.trait-row.active .tcount {
+	background: linear-gradient(180deg, #f0d9a0, #c9a256);
+	color: #241d10; font-weight: bold;
+	border-color: var(--gold);
+	box-shadow: 0 0 8px rgba(216, 179, 101, 0.35);
+}
+.trait-desc { font-size: 11px; color: var(--ink-dim); line-height: 1.7; padding: 3px 8px 7px; }
+.bond-row {
+	padding: 7px 9px; font-size: 12px; border-radius: 7px;
+	background: linear-gradient(160deg, #382a17, #241c10);
+	border: 1px solid #7a5e2e;
+	color: var(--gold-hi);
+	box-shadow: inset 0 0 18px rgba(216, 179, 101, 0.08), 0 2px 8px rgba(0, 0, 0, 0.35);
+	animation: bondIn 0.35s ease;
+}
+@keyframes bondIn { from { opacity: 0; transform: scale(0.94); } }
+.bond-row small { display: block; color: var(--ink-dim); margin-top: 3px; line-height: 1.6; }
+
+/* ═══════════ 棋盘 ═══════════ */
+.board-wrap {
+	display: flex; flex-direction: column; gap: 3px;
+	padding: 12px;
+	background: linear-gradient(180deg, rgba(30, 24, 16, 0.72), rgba(22, 17, 11, 0.72));
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	box-shadow: var(--shadow-lift), inset 0 0 60px rgba(0, 0, 0, 0.35);
+	position: relative;
+}
+.board-wrap::before {
+	content: ""; position: absolute; inset: 5px;
+	border: 1px solid rgba(216, 179, 101, 0.08); border-radius: 10px;
+	pointer-events: none;
+}
+.board-row { display: flex; gap: 3px; }
+.cell {
+	width: 74px; height: 66px;
+	background:
+		radial-gradient(60px 40px at 50% 42%, rgba(216, 179, 101, 0.03), transparent 75%),
+		var(--cell);
+	border: 1px solid #2c241a;
+	border-radius: 8px;
+	position: relative;
+	transition: all 0.14s;
+	box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+.cell.mine { cursor: pointer; }
+.cell.mine:hover { background: var(--cell-hover); border-color: #4d4028; }
+.cell.enemy-zone {
+	background: #17120c; opacity: 0.8;
+	box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.cell.highlight {
+	border-color: rgba(216, 179, 101, 0.55);
+	box-shadow: inset 0 0 14px rgba(216, 179, 101, 0.14), 0 0 8px rgba(216, 179, 101, 0.12);
+	animation: cellPulse 1.4s ease-in-out infinite;
+}
+@keyframes cellPulse {
+	50% { box-shadow: inset 0 0 20px rgba(216, 179, 101, 0.22), 0 0 12px rgba(216, 179, 101, 0.2); }
+}
+
+/* ── 棋子块 ── */
+.unit-token {
+	position: absolute; inset: 3px;
+	border-radius: 7px;
+	color: #fff; cursor: grab;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+	transition: transform 0.13s, box-shadow 0.13s;
+	box-shadow: 0 3px 9px rgba(0, 0, 0, 0.5);
+}
+.unit-token:hover { transform: translateY(-2px) scale(1.05); z-index: 5; box-shadow: 0 7px 16px rgba(0, 0, 0, 0.6); }
+.unit-token:active { cursor: grabbing; }
+.unit-token.selected {
+	outline: 2px solid var(--gold); z-index: 6;
+	box-shadow: 0 0 16px rgba(216, 179, 101, 0.45);
+}
+.unit-token .uglyph { font-size: 22px; font-weight: bold; line-height: 1.1; font-family: "Kaiti SC", "STKaiti", serif; }
+.unit-token .uname { font-size: 10px; letter-spacing: 1px; }
+.unit-token .ustars {
+	font-size: 8px; letter-spacing: 1px; line-height: 1;
+	color: #ffd766;
+	text-shadow: 0 0 5px rgba(255, 200, 80, 0.8), 0 1px 2px #000;
+}
+
+.unit-hpbar {
+	position: absolute; left: 3px; right: 3px; top: 2px; height: 4px;
+	background: rgba(0, 0, 0, 0.72); border-radius: 2px; overflow: hidden;
+}
+.unit-hpbar > div { height: 100%; transition: width 0.15s; border-radius: 2px; }
+
+/* ═══════════ 战斗 ═══════════ */
+.combat-stage {
+	position: relative;
+	padding: 12px;
+	background: linear-gradient(180deg, rgba(30, 24, 16, 0.72), rgba(22, 17, 11, 0.72));
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	box-shadow: var(--shadow-lift), inset 0 0 60px rgba(0, 0, 0, 0.35);
+	box-sizing: content-box;
+}
+.combat-unit {
+	position: absolute;
+	width: 68px; height: 60px;
+	border-radius: 7px;
+	display: flex; flex-direction: column; align-items: center; justify-content: center;
+	color: #fff;
+	border: 1px solid rgba(120, 200, 150, 0.35);
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+	transition: left 0.35s ease, top 0.35s ease, opacity 0.4s, transform 0.12s ease-out, filter 0.1s;
+	z-index: 2;
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+.combat-unit.side1 { border-color: rgba(230, 110, 95, 0.45); }
+.combat-unit.dead { opacity: 0; transform: scale(0.4) rotate(8deg); pointer-events: none; }
+.combat-unit.acting { box-shadow: 0 0 16px rgba(255, 240, 200, 0.45); z-index: 4; }
+.combat-unit.hit { filter: brightness(2.1) saturate(0.4); }
+.combat-unit .uglyph { font-size: 20px; font-weight: bold; font-family: "Kaiti SC", "STKaiti", serif; }
+.combat-unit .uname { font-size: 9px; letter-spacing: 0.5px; }
+
+.float-num {
+	position: absolute; z-index: 20;
+	font-size: 14px; font-weight: bold;
+	pointer-events: none;
+	animation: floatUp 0.9s ease-out forwards;
+	text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, 0.6);
+	font-family: "Songti SC", serif;
+}
+.float-num.dmg { color: #ff8574; }
+.float-num.crit { color: #ffd351; font-size: 19px; filter: drop-shadow(0 0 6px rgba(255, 200, 60, 0.6)); }
+.float-num.healv { color: #7dcea0; }
+.float-num.shieldv { color: #b8c4c6; }
+.float-num.skilln { color: #9fd1f0; font-size: 12px; letter-spacing: 1px; }
+@keyframes floatUp {
+	0% { opacity: 1; transform: translateY(0) scale(0.85); }
+	18% { transform: translateY(-6px) scale(1.06); }
+	100% { opacity: 0; transform: translateY(-38px) scale(1); }
+}
+
+.combat-banner {
+	position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+	z-index: 30; font-size: 13px; color: var(--ink-dim);
+	background: linear-gradient(180deg, #241d13, #191309);
+	padding: 5px 22px; border-radius: 0 0 11px 11px;
+	border: 1px solid var(--line); border-top: none;
+	white-space: nowrap;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+	letter-spacing: 1px;
+}
+.combat-result-overlay {
+	position: absolute; inset: 0; z-index: 40;
+	display: flex; flex-direction: column; align-items: center; justify-content: center;
+	gap: 20px;
+	background: radial-gradient(560px 340px at 50% 46%, rgba(14, 11, 8, 0.55), rgba(9, 7, 5, 0.88));
+	border-radius: 14px;
+	animation: overlayIn 0.4s ease;
+}
+@keyframes overlayIn { from { opacity: 0; } }
+.result-text {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 44px; letter-spacing: 14px; text-indent: 14px;
+	background: linear-gradient(178deg, #f7e7bd 15%, #d8b365 55%, #96793f 90%);
+	-webkit-background-clip: text; background-clip: text; color: transparent;
+	filter: drop-shadow(0 3px 16px rgba(216, 179, 101, 0.4));
+	animation: resultIn 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.result-text.lose {
+	background: linear-gradient(178deg, #d8d2c6 15%, #9aa0a6 55%, #5f6a72 90%);
+	-webkit-background-clip: text; background-clip: text;
+	filter: drop-shadow(0 3px 14px rgba(140, 150, 160, 0.3));
+}
+@keyframes resultIn {
+	0% { opacity: 0; transform: scale(1.7); filter: blur(6px); }
+	100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+
+/* ═══════════ 备战席 ═══════════ */
+.bench-wrap {
+	display: flex; gap: 5px;
+	padding: 8px 10px;
+	background: linear-gradient(180deg, rgba(26, 21, 14, 0.8), rgba(20, 16, 10, 0.8));
+	border: 1px solid var(--line);
+	border-radius: 11px;
+	box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+.bench-cell {
+	width: 66px; height: 60px;
+	background: var(--cell);
+	border: 1px dashed #372d1f;
+	border-radius: 7px; position: relative;
+	transition: border-color 0.15s;
+}
+.bench-cell:hover { border-color: #56482f; }
+
+/* ═══════════ 商店 ═══════════ */
+.shop-bar {
+	display: flex; gap: 9px; align-items: stretch;
+	padding: 10px 12px;
+	background: linear-gradient(180deg, #1c1610, #120e08);
+	border-top: 1px solid var(--line);
+	position: relative; z-index: 10;
+	box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.45);
+}
+.shop-bar::before {
+	content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
+	background: linear-gradient(90deg, transparent, var(--line-gold) 30%, var(--line-gold) 70%, transparent);
+}
+.shop-actions { display: flex; flex-direction: column; gap: 5px; justify-content: center; }
+.shop-actions button { font-size: 12px; padding: 5px 12px; }
+
+.shop-card {
+	width: 128px; border-radius: 9px; cursor: pointer;
+	border: 1px solid var(--line);
+	background: linear-gradient(180deg, #241d14, #191409);
+	display: flex; flex-direction: column;
+	transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s;
+	position: relative;
+	overflow: hidden;
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+	animation: cardIn 0.3s ease backwards;
+}
+.shop-card:nth-child(2) { animation-delay: 0.03s; }
+.shop-card:nth-child(3) { animation-delay: 0.06s; }
+.shop-card:nth-child(4) { animation-delay: 0.09s; }
+.shop-card:nth-child(5) { animation-delay: 0.12s; }
+.shop-card:nth-child(6) { animation-delay: 0.15s; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(10px); } }
+.shop-card:hover {
+	transform: translateY(-5px);
+	box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(216, 179, 101, 0.12);
+}
+.shop-card:hover::after {
+	content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+	background: linear-gradient(115deg, transparent 30%, rgba(255, 240, 200, 0.12) 46%, transparent 62%);
+	animation: shine 0.7s ease;
+}
+@keyframes shine { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+.shop-card.sold { visibility: hidden; }
+
+.sc-portrait {
+	position: relative; height: 74px; overflow: hidden;
+	border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+}
+.sc-portrait img, .sc-portrait > div:first-child { width: 100% !important; height: 74px !important; border-radius: 0 !important; }
+.sc-portrait::after {
+	content: ""; position: absolute; inset: 0;
+	background: linear-gradient(180deg, transparent 55%, rgba(15, 11, 7, 0.9));
+}
+.sc-cost-gem {
+	position: absolute; left: 5px; top: 5px; z-index: 2;
+	width: 21px; height: 21px; border-radius: 50%;
+	display: flex; align-items: center; justify-content: center;
+	font-size: 12px; font-weight: bold; color: #10100c;
+	box-shadow: 0 1px 5px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+.sc-canon-stars {
+	position: absolute; right: 5px; top: 5px; z-index: 2;
+	font-size: 9px; color: #ffd766; letter-spacing: 0.5px;
+	text-shadow: 0 0 5px rgba(255, 200, 80, 0.7), 0 1px 2px #000;
+}
+.sc-name-plate {
+	position: absolute; left: 7px; bottom: 3px; z-index: 2;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 15px; font-weight: bold; color: #f5ecd8;
+	text-shadow: 0 1px 4px #000; letter-spacing: 2px;
+}
+.sc-body { padding: 5px 8px 7px; display: flex; flex-direction: column; gap: 2px; }
+.sc-traits { font-size: 10px; color: var(--ink-dim); letter-spacing: 0.5px; }
+.sc-skill {
+	font-size: 10px; color: #9fd1f0;
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 费用分级：宝石 + 底部缎带 */
+.cost-b1 .sc-cost-gem { background: radial-gradient(circle at 34% 30%, #d8dee0, var(--cost1) 60%, #4a5054); }
+.cost-b2 .sc-cost-gem { background: radial-gradient(circle at 34% 30%, #b6e6c4, var(--cost2) 60%, #2b5a3a); }
+.cost-b3 .sc-cost-gem { background: radial-gradient(circle at 34% 30%, #b4d9f5, var(--cost3) 60%, #234a6e); }
+.cost-b4 .sc-cost-gem { background: radial-gradient(circle at 34% 30%, #e0bcf2, var(--cost4) 60%, #572a70); }
+.cost-b5 .sc-cost-gem { background: radial-gradient(circle at 34% 30%, #ffedb0, var(--cost5) 60%, #7e5e1a); }
+.cost-b1 { border-bottom: 2px solid var(--cost1); }
+.cost-b2 { border-bottom: 2px solid var(--cost2); }
+.cost-b3 { border-bottom: 2px solid var(--cost3); }
+.cost-b4 { border-bottom: 2px solid var(--cost4); box-shadow: 0 3px 12px rgba(164, 92, 201, 0.16); }
+.cost-b5 {
+	border-bottom: 2px solid var(--cost5);
+	border-color: rgba(224, 179, 74, 0.5);
+	box-shadow: 0 3px 14px rgba(224, 179, 74, 0.22);
+}
+.cost-b5 .sc-portrait::before {
+	content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+	background: linear-gradient(115deg, transparent 35%, rgba(255, 226, 150, 0.14) 50%, transparent 65%);
+	animation: goldSweep 2.6s ease-in-out infinite;
+}
+@keyframes goldSweep { 0%, 55% { transform: translateX(-110%); } 90%, 100% { transform: translateX(110%); } }
+
+/* ═══════════ 角色面板（立绘档案） ═══════════ */
+.sel-panel {
+	background: linear-gradient(180deg, #221b12, #191409);
+	border: 1px solid #4a3d27;
+	border-radius: 11px;
+	font-size: 12px;
+	display: flex; flex-direction: column;
+	overflow: hidden;
+	box-shadow: var(--shadow-lift), inset 0 0 0 1px rgba(216, 179, 101, 0.07);
+	animation: panelIn 0.22s ease;
+}
+@keyframes panelIn { from { opacity: 0; transform: translateY(8px); } }
+.sp-hero { position: relative; height: 110px; overflow: hidden; }
+.sp-hero img, .sp-hero > div:first-child { width: 100% !important; height: 110px !important; border-radius: 0 !important; object-position: center 22%; }
+.sp-hero::after {
+	content: ""; position: absolute; inset: 0;
+	background: linear-gradient(180deg, rgba(10, 8, 5, 0.1) 30%, rgba(18, 13, 8, 0.94) 92%);
+}
+.sp-hero-info { position: absolute; left: 11px; right: 10px; bottom: 6px; z-index: 2; }
+.sp-hero-name {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 20px; font-weight: bold; color: #f7ecd4;
+	text-shadow: 0 0 4px #000, 0 2px 8px #000, 0 0 18px rgba(0, 0, 0, 0.9);
+	letter-spacing: 3px;
+	display: flex; align-items: baseline; gap: 8px;
+}
+.sp-hero-name .stars { font-size: 11px; color: #ffd766; text-shadow: 0 0 6px rgba(255, 200, 80, 0.7); }
+.sp-hero-title { font-size: 11px; color: var(--gold); text-shadow: 0 1px 3px #000; margin-top: 1px; letter-spacing: 1px; }
+.sp-body { padding: 9px 11px 11px; display: flex; flex-direction: column; gap: 7px; }
+.sp-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.sp-tag {
+	font-size: 10px; padding: 2px 9px; border-radius: 20px;
+	background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line);
+	color: var(--ink-dim); letter-spacing: 1px;
+}
+.sp-tag.gold { color: var(--gold); border-color: rgba(216, 179, 101, 0.35); }
+.sp-stats {
+	display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+}
+.sp-stat {
+	display: flex; align-items: center; gap: 7px;
+	background: rgba(0, 0, 0, 0.28); border: 1px solid #2e261a;
+	border-radius: 6px; padding: 4px 8px;
+}
+.sp-stat .k {
+	width: 17px; height: 17px; border-radius: 4px; flex-shrink: 0;
+	display: flex; align-items: center; justify-content: center;
+	font-size: 10px; font-family: "Kaiti SC", "STKaiti", serif;
+	color: #14100a; font-weight: bold;
+}
+.sp-stat .k.atk { background: linear-gradient(150deg, #f0a48c, #b4433a); color: #fff0e8; }
+.sp-stat .k.hp { background: linear-gradient(150deg, #b9dcc4, #5a8f6b); color: #eafff1; }
+.sp-stat .k.def { background: linear-gradient(150deg, #cdd8dd, #7b8a92); color: #16211f; }
+.sp-stat .k.rng { background: linear-gradient(150deg, #b4d9f5, #4a90c9); color: #0f2233; }
+.sp-stat b { font-size: 13px; color: var(--ink); }
+.sp-skill-box {
+	background: linear-gradient(160deg, rgba(50, 74, 96, 0.25), rgba(24, 32, 42, 0.3));
+	border: 1px solid rgba(127, 179, 213, 0.28);
+	border-radius: 7px; padding: 6px 9px;
+	line-height: 1.65;
+}
+.sp-skill-box .sk-name { color: #a8d4ee; font-weight: bold; letter-spacing: 1px; }
+.sp-skill-box .sk-desc { color: #8fb6cc; font-size: 11px; }
+.sp-items { display: flex; gap: 5px; }
+.sp-item-chip {
+	font-size: 10px; padding: 2px 8px; border-radius: 5px;
+	background: linear-gradient(160deg, #382a17, #241c10);
+	border: 1px solid #7a5e2e; color: #ffe9b8;
+}
+.sp-quote {
+	color: var(--ink-faint); font-style: italic; line-height: 1.7; font-size: 11px;
+	border-left: 2px solid var(--gold-dim); padding-left: 8px;
+	font-family: "Kaiti SC", "STKaiti", serif;
+}
+.sp-actions { display: flex; gap: 6px; }
+.sp-actions button { flex: 1; font-size: 12px; }
+
+/* ── 兵书 ── */
+.item-slot {
+	width: 46px; height: 46px; border-radius: 8px; cursor: pointer;
+	background: linear-gradient(160deg, #33271733, #241d1266), linear-gradient(160deg, #33261a, #241d12);
+	border: 1px solid #6b532a;
+	display: flex; flex-direction: column;
+	align-items: center; justify-content: center;
+	color: #ffe9b8; font-size: 16px; line-height: 1.2;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	transition: all 0.15s;
+	box-shadow: inset 0 0 10px rgba(216, 179, 101, 0.06);
+}
+.item-slot:hover { transform: translateY(-2px); border-color: var(--gold); }
+.item-slot.selected {
+	border-color: var(--gold);
+	box-shadow: 0 0 14px rgba(216, 179, 101, 0.45), inset 0 0 12px rgba(216, 179, 101, 0.12);
+}
+.item-slot small { font-size: 8px; color: var(--ink-dim); font-family: "Songti SC", serif; }
+
+/* ── 日志 ── */
+.log-box {
+	flex: 1; min-height: 60px; overflow-y: auto;
+	font-size: 11px; color: var(--ink-faint); line-height: 1.8;
+	display: flex; flex-direction: column-reverse;
+	padding: 2px 4px;
+}
+.log-box div { border-bottom: 1px dashed rgba(55, 46, 34, 0.5); padding: 2px 0; }
+
+/* ═══════════ 弹窗 ═══════════ */
+.modal-mask {
+	position: fixed; inset: 0; z-index: 100;
+	background: rgba(6, 5, 3, 0.78);
+	backdrop-filter: blur(3px);
+	display: flex; align-items: center; justify-content: center;
+	animation: overlayIn 0.25s ease;
+}
+.modal-panel {
+	background: linear-gradient(180deg, #221b12, #171208);
+	border: 1px solid #4a3d27;
+	border-radius: 13px;
+	box-shadow: var(--shadow-lift), inset 0 0 0 1px rgba(216, 179, 101, 0.08);
+	animation: panelIn 0.25s ease;
+}
+.modal-title {
+	position: absolute; top: 16%; left: 0; right: 0; text-align: center;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 30px; letter-spacing: 14px; text-indent: 14px;
+	background: linear-gradient(178deg, #f7e7bd 15%, #d8b365 60%, #96793f 95%);
+	-webkit-background-clip: text; background-clip: text; color: transparent;
+	filter: drop-shadow(0 3px 14px rgba(216, 179, 101, 0.35));
+}
+.augment-box { display: flex; gap: 22px; }
+.augment-card {
+	width: 212px; padding: 26px 20px;
+	background:
+		radial-gradient(140px 90px at 50% 0%, rgba(216, 179, 101, 0.1), transparent 70%),
+		linear-gradient(172deg, #2e2415, #1a1409);
+	border: 1px solid #7a5e2e; border-radius: 12px;
+	cursor: pointer; text-align: center;
+	transition: all 0.18s ease;
+	position: relative; overflow: hidden;
+	box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+.augment-card::before {
+	content: "天"; position: absolute; right: -12px; top: -16px;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 90px; color: rgba(216, 179, 101, 0.05);
+	pointer-events: none;
+}
+.augment-card:hover {
+	transform: translateY(-8px);
+	border-color: var(--gold);
+	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 26px rgba(216, 179, 101, 0.22);
+}
+.augment-card h3 {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	color: var(--gold-hi); font-size: 23px; letter-spacing: 6px; margin-bottom: 13px;
+	text-shadow: 0 0 16px rgba(216, 179, 101, 0.3);
+}
+.augment-card p { font-size: 13px; color: var(--ink-dim); line-height: 1.9; }
+
+/* ═══════════ 终局 ═══════════ */
+.gameover-screen {
+	position: fixed; inset: 0; z-index: 100;
+	background: radial-gradient(700px 420px at 50% 42%, rgba(30, 22, 12, 0.72), rgba(7, 5, 3, 0.95));
+	backdrop-filter: blur(3px);
+	display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+	animation: overlayIn 0.5s ease;
+}
+.gameover-screen h1 {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 56px; letter-spacing: 20px; text-indent: 20px;
+	background: linear-gradient(178deg, #f7e7bd 12%, #d8b365 50%, #96793f 88%);
+	-webkit-background-clip: text; background-clip: text; color: transparent;
+	filter: drop-shadow(0 4px 20px rgba(216, 179, 101, 0.4));
+	animation: resultIn 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.gameover-screen .place { font-size: 18px; color: var(--ink-dim); letter-spacing: 3px; }
+
+/* ═══════════ 段位徽章 ═══════════ */
+.rank-badge {
+	display: flex; align-items: center; gap: 12px;
+	background: linear-gradient(170deg, #2b2213, #1a1409);
+	border: 1px solid #7a5e2e; border-radius: 11px;
+	padding: 10px 16px;
+	box-shadow: inset 0 0 24px rgba(216, 179, 101, 0.07), 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.rank-badge.sm { padding: 6px 10px; gap: 8px; }
+.rank-seal {
+	width: 46px; height: 46px; border-radius: 9px; flex-shrink: 0;
+	display: flex; align-items: center; justify-content: center;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 26px; font-weight: bold; color: #241d10;
+	background: radial-gradient(circle at 32% 28%, #f7e7bd, #d8b365 60%, #96793f);
+	box-shadow: 0 0 14px rgba(216, 179, 101, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+	text-shadow: 0 1px 1px rgba(255, 240, 200, 0.6);
+}
+.rank-badge.sm .rank-seal { width: 32px; height: 32px; font-size: 18px; border-radius: 7px; }
+.rank-name {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 17px; color: var(--gold-hi); letter-spacing: 2px; font-weight: bold;
+}
+.rank-badge.sm .rank-name { font-size: 13px; }
+.rank-bar {
+	width: 150px; height: 5px; margin: 4px 0 3px;
+	background: rgba(0, 0, 0, 0.55); border-radius: 3px; overflow: hidden;
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.rank-badge.sm .rank-bar { width: 100px; }
+.rank-bar > div {
+	height: 100%; border-radius: 3px;
+	background: linear-gradient(90deg, #96793f, #d8b365 70%, #f2dda6);
+	transition: width 0.6s ease;
+}
+.rank-pts { font-size: 10px; color: var(--ink-faint); letter-spacing: 1px; }
+
+/* 终局段位变化 */
+.rank-delta-line {
+	display: flex; align-items: center; gap: 12px;
+	font-size: 15px; color: var(--ink-dim); letter-spacing: 2px;
+}
+.rank-delta-line .up { color: #8fd6a5; font-weight: bold; }
+.rank-delta-line .down { color: #d98a80; font-weight: bold; }
+.rank-promoted {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 21px; color: var(--gold-hi); letter-spacing: 5px;
+	text-shadow: 0 0 20px rgba(216, 179, 101, 0.5);
+	animation: resultIn 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* ═══════════ 记录/成就弹窗 ═══════════ */
+.meta-modal {
+	width: min(780px, 90vw); max-height: 84vh;
+	display: flex; flex-direction: column;
+	padding: 16px 20px;
+}
+.meta-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.meta-title {
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 19px; color: var(--gold); letter-spacing: 5px;
+}
+.meta-sub { font-size: 11px; color: var(--ink-faint); }
+.meta-body { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.meta-empty { color: var(--ink-faint); font-size: 12px; padding: 18px; text-align: center; }
+
+.record-row {
+	display: flex; gap: 11px;
+	background: linear-gradient(180deg, var(--panel-2), var(--panel));
+	border: 1px solid var(--line); border-radius: 9px;
+	padding: 9px 11px;
+}
+.rec-place {
+	width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0;
+	display: flex; align-items: center; justify-content: center;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 20px; font-weight: bold;
+	background: rgba(0, 0, 0, 0.4); color: var(--ink-faint);
+	border: 1px solid var(--line);
+}
+.record-row.place-gold .rec-place {
+	background: radial-gradient(circle at 34% 28%, #f7e7bd, #d8b365 62%, #96793f);
+	color: #241d10; border-color: var(--gold);
+	box-shadow: 0 0 12px rgba(216, 179, 101, 0.35);
+}
+.record-row.place-top .rec-place { color: #a8c8e8; border-color: #3e576e; }
+.rec-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.rec-line1 { display: flex; gap: 12px; font-size: 11px; color: var(--ink-dim); align-items: baseline; }
+.rec-date { color: var(--ink-faint); }
+.rec-delta.up { color: #8fd6a5; }
+.rec-delta.down { color: #d98a80; }
+.rec-board { display: flex; gap: 4px; flex-wrap: wrap; }
+.rec-unit { position: relative; }
+.rec-unit .rec-star {
+	position: absolute; left: 0; right: 0; bottom: -3px; text-align: center;
+	font-size: 7px; color: #ffd766; text-shadow: 0 0 4px #000, 0 1px 2px #000;
+	pointer-events: none;
+}
+.rec-bonds { display: flex; gap: 9px; font-size: 10px; color: var(--gold); flex-wrap: wrap; }
+
+.ach-grid {
+	display: grid !important;
+	grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+	gap: 9px;
+}
+.ach-card {
+	display: flex; gap: 10px; align-items: flex-start;
+	background: linear-gradient(180deg, var(--panel-2), var(--panel));
+	border: 1px solid var(--line); border-radius: 9px;
+	padding: 10px 11px;
+	opacity: 0.55; filter: grayscale(0.7);
+	transition: all 0.2s;
+}
+.ach-card.unlocked {
+	opacity: 1; filter: none;
+	border-color: #7a5e2e;
+	background: linear-gradient(170deg, #2e2414, #1c160c);
+	box-shadow: inset 0 0 18px rgba(216, 179, 101, 0.07);
+}
+.ach-icon {
+	width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0;
+	display: flex; align-items: center; justify-content: center;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 20px; font-weight: bold;
+	background: rgba(0, 0, 0, 0.4); color: var(--ink-faint);
+	border: 1px solid var(--line);
+}
+.ach-card.unlocked .ach-icon {
+	background: radial-gradient(circle at 34% 28%, #f7e7bd, #d8b365 62%, #96793f);
+	color: #241d10; border-color: var(--gold);
+	box-shadow: 0 0 10px rgba(216, 179, 101, 0.35);
+}
+.ach-name { font-size: 13px; font-weight: bold; color: var(--ink); letter-spacing: 1px; }
+.ach-card.unlocked .ach-name { color: var(--gold-hi); }
+.ach-desc { font-size: 11px; color: var(--ink-dim); line-height: 1.5; margin-top: 2px; }
+.ach-date { font-size: 9px; color: var(--ink-faint); margin-top: 3px; }
+
+/* 终局新成就横幅 */
+.new-ach-banner {
+	display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
+	max-width: 640px;
+}
+.new-ach-chip {
+	display: flex; align-items: center; gap: 8px;
+	background: linear-gradient(170deg, #382a17, #241c10);
+	border: 1px solid var(--gold); border-radius: 24px;
+	padding: 6px 16px 6px 8px;
+	color: var(--gold-hi); font-size: 13px; letter-spacing: 1px;
+	box-shadow: 0 0 18px rgba(216, 179, 101, 0.25);
+	animation: bondIn 0.4s ease backwards;
+}
+.new-ach-chip:nth-child(2) { animation-delay: 0.12s; }
+.new-ach-chip:nth-child(3) { animation-delay: 0.24s; }
+.new-ach-chip:nth-child(4) { animation-delay: 0.36s; }
+.new-ach-chip .ico {
+	width: 24px; height: 24px; border-radius: 50%;
+	display: flex; align-items: center; justify-content: center;
+	font-family: "Kaiti SC", "STKaiti", serif;
+	font-size: 13px; font-weight: bold; color: #241d10;
+	background: radial-gradient(circle at 34% 28%, #f7e7bd, #d8b365 62%, #96793f);
+}
+
+::-webkit-scrollbar { width: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #372e22; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #4d4028; }
